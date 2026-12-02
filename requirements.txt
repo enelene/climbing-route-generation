@@ -16,3 +16,10 @@ python-multipart>=0.0.9
 
 # Image handling
 pillow>=10.3
+
+# Dataset acquisition (scripts/download_public_datasets.py)
+kaggle>=2.2.5                # CLI/API for Kaggle datasets
+six>=1.17                    # kaggle==2.2.5 imports this but doesn't declare it - pin explicitly
+                              # or `pip install kaggle` alone will raise
+                              # ModuleNotFoundError: No module named 'six' on a clean venv
+roboflow>=1.7.4               # Roboflow Universe dataset download
