@@ -1,19 +1,5 @@
 """Helper for pulling public climbing-hold datasets into data/external/.
 
-This project cannot bundle credentials, so this script does NOT auto-download
-anything by default - it prints exactly what to go get and where to put it,
-and does the mechanical part (unzip/move) once you've downloaded the archive.
-See docs/literature_review.md for *which* datasets to actually use and why.
-
-Setup (one-time - `kaggle` and `roboflow` are already in requirements.txt):
-    1. Roboflow: create a free account at https://roboflow.com, get an API key
-       from your account settings, then:
-           export ROBOFLOW_API_KEY=xxxx   (or set it in a .env file, gitignored)
-    2. Kaggle: create an account at https://kaggle.com, go to Account ->
-       Create New API Token, which downloads kaggle.json. Put it at
-       ~/.kaggle/kaggle.json (chmod 600 on Linux/Mac; on Windows just keep it
-       out of any shared/synced folder).
-
 Usage:
     python scripts/download_public_datasets.py --list
     python scripts/download_public_datasets.py --roboflow-project <workspace>/<project> --version 1
@@ -29,9 +15,6 @@ from pathlib import Path
 
 EXTERNAL_DIR = Path(__file__).resolve().parent.parent / "data" / "external"
 
-# Candidate datasets worth checking (verify current URLs/availability yourself -
-# Roboflow Universe and Kaggle listings change). Fill in / prune this list once
-# the literature & dataset review (docs/literature_review.md) is done.
 KNOWN_CANDIDATES = [
     (
         "Roboflow Universe search",
