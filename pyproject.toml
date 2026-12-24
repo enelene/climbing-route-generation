@@ -9,6 +9,9 @@ readme = "README.md"
 line-length = 100
 target-version = "py310"
 src = ["src", "tests", "scripts"]
+# notebooks/ uses Databricks-injected globals (dbutils) that don't exist
+# outside that runtime - not meant to be linted/run as standalone Python.
+exclude = ["notebooks"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
@@ -16,6 +19,7 @@ select = ["E", "F", "I", "UP", "B"]
 [tool.black]
 line-length = 100
 target-version = ["py310"]
+extend-exclude = "notebooks"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
