@@ -12,8 +12,14 @@
 # MAGIC 4. Fine-tune a YOLO hold/volume detector
 # MAGIC 5. Fine-tune a YOLO hold-type classifier (crimp/jug/pinch/pocket/sloper/foot)
 # MAGIC 6. Validate both (mAP) and visually spot-check a few predictions
-# MAGIC 7. Leaves a ready-to-run (but currently empty) last cell for later, once you have
-# MAGIC    your own gym photos - don't run that one yet.
+# MAGIC 7. Combine both models: detect holds on a full photo, then classify each one's type
+# MAGIC 8. Leaves a ready-to-run (but currently commented out) last cell for later, once
+# MAGIC    you have your own gym photos - don't run that one yet.
+# MAGIC
+# MAGIC Note: if validation/training logs show a "Slow image access" warning about
+# MAGIC mounted storage, that's Unity Catalog volumes being network-backed, not a
+# MAGIC bug - harmless for a small dataset like this, but for a much bigger future
+# MAGIC dataset consider copying it to `/local_disk0/` on the cluster first.
 
 # COMMAND ----------
 
@@ -185,7 +191,42 @@ for image_path in sample_images:
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 7. Later: check generalization to your own gym
+# MAGIC ## 7. Combine both models: detect, then classify each hold's type
+# MAGIC
+# MAGIC Important: the type classifier was trained on single-hold close-up crops
+# MAGIC (one hold, roughly centered, per image) - NOT on full multi-hold wall
+# MAGIC photos. Running it directly on a whole wall photo doesn't match what it
+# MAGIC learned. The correct way to use it is detect-then-crop-then-classify,
+# MAGIC which `classify_holds` does: run the detector on the full photo, then for
+# MAGIC each detected *hold* (not volume - the classifier has no volume class),
+# MAGIC crop it out and classify just that crop.
+
+# COMMAND ----------
+
+from climbing_route_gen.perception.classify_holds import classify_holds
+
+sample_image = sample_images[0]
+all_detections = predict(holds_weights, sample_image, conf=0.25)
+
+# Class "0" = hold, "1" = volume in this dataset's data.yaml - only holds go
+# through the type classifier.
+hold_only = [d for d in all_detections if d.class_name == "0"]
+typed_detections = classify_holds(sample_image, hold_only, classifier_weights=types_weights)
+
+annotated_path = runs_dir / "preview" / f"typed_{sample_image.name}"
+draw_detections(sample_image, typed_detections, annotated_path)
+
+img = cv2.cvtColor(cv2.imread(str(annotated_path)), cv2.COLOR_BGR2RGB)
+plt.figure(figsize=(10, 10))
+plt.imshow(img)
+plt.title(f"{sample_image.name} - {len(typed_detections)} typed holds")
+plt.axis("off")
+plt.show()
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## 8. Later: check generalization to your own gym
 # MAGIC
 # MAGIC **Don't run this yet.** Come back to this cell once you've taken your own
 # MAGIC gym wall photos (with the ArUco marker) and uploaded them somewhere under
@@ -197,11 +238,13 @@ for image_path in sample_images:
 # my_photos_dir = Path(DATA_ROOT) / "raw" / "wall_photos"
 # for image_path in sorted(my_photos_dir.glob("*"))[:5]:
 #     detections = predict(holds_weights, image_path, conf=0.25)
+#     hold_only = [d for d in detections if d.class_name == "0"]
+#     typed_detections = classify_holds(image_path, hold_only, classifier_weights=types_weights)
 #     annotated_path = runs_dir / "preview_own_gym" / image_path.name
-#     draw_detections(image_path, detections, annotated_path)
+#     draw_detections(image_path, typed_detections, annotated_path)
 #     img = cv2.cvtColor(cv2.imread(str(annotated_path)), cv2.COLOR_BGR2RGB)
 #     plt.figure(figsize=(8, 8))
 #     plt.imshow(img)
-#     plt.title(f"{image_path.name} - {len(detections)} detections")
+#     plt.title(f"{image_path.name} - {len(typed_detections)} typed holds")
 #     plt.axis("off")
 #     plt.show()
