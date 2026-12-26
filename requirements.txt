@@ -23,3 +23,6 @@ six>=1.17                    # kaggle==2.2.5 imports this but doesn't declare it
                               # or `pip install kaggle` alone will raise
                               # ModuleNotFoundError: No module named 'six' on a clean venv
 roboflow>=1.7.4               # Roboflow Universe dataset download
+
+# Experiment tracking (optional, used on Databricks - see notebooks/phase1_databricks_finetune.py)
+wandb>=0.17                    # cross-device run tracking (unlike Databricks' MLflow, viewable from any machine)
